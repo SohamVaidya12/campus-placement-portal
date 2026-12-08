@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 
+import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
@@ -10,8 +11,12 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 
 # Load local environment variables.
-# Variables already set by the hosting environment take priority.
+# Hosting environment variables take priority.
 load_dotenv(BASE_DIR / ".env", override=False)
+
+
+# Detect Render
+ON_RENDER = os.environ.get("RENDER") == "true"
 
 
 # Secret key
@@ -24,12 +29,17 @@ if not SECRET_KEY.strip():
     )
 
 
-# Development and host settings
-DEBUG = os.environ.get(
-    "DJANGO_DEBUG",
-    "False",
-).strip().lower() in {"true", "1", "yes"}
+# Debugging is disabled on Render.
+DEBUG = (
+    not ON_RENDER
+    and os.environ.get(
+        "DJANGO_DEBUG",
+        "False",
+    ).strip().lower() in {"true", "1", "yes"}
+)
 
+
+# Allowed hosts
 ALLOWED_HOSTS = [
     host.strip()
     for host in os.environ.get(
@@ -38,6 +48,34 @@ ALLOWED_HOSTS = [
     ).split(",")
     if host.strip()
 ]
+
+RENDER_EXTERNAL_HOSTNAME = os.environ.get(
+    "RENDER_EXTERNAL_HOSTNAME",
+    "",
+).strip()
+
+if (
+    RENDER_EXTERNAL_HOSTNAME
+    and RENDER_EXTERNAL_HOSTNAME not in ALLOWED_HOSTS
+):
+    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
+
+
+# Trusted origins for form submissions
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.environ.get(
+        "DJANGO_CSRF_TRUSTED_ORIGINS",
+        "",
+    ).split(",")
+    if origin.strip()
+]
+
+if RENDER_EXTERNAL_HOSTNAME:
+    render_origin = f"https://{RENDER_EXTERNAL_HOSTNAME}"
+
+    if render_origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(render_origin)
 
 
 # Applications
@@ -63,6 +101,7 @@ INSTALLED_APPS = [
 # Middleware
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "placement_portal.middleware.RequestTimingMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -102,12 +141,33 @@ WSGI_APPLICATION = "placement_portal.wsgi.application"
 
 
 # Database
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
+
+if DATABASE_URL:
+    DATABASES = {
+        "default": dj_database_url.parse(
+            DATABASE_URL,
+            conn_max_age=600,
+            conn_health_checks=True,
+            ssl_require=ON_RENDER,
+        )
     }
-}
+
+elif ON_RENDER:
+    raise ImproperlyConfigured(
+        "DATABASE_URL is required on Render. "
+        "Add your PostgreSQL connection URL "
+        "to the Render environment variables."
+    )
+
+else:
+    # Local development database
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
+        }
+    }
 
 
 # Password validation
@@ -150,7 +210,46 @@ USE_TZ = True
 
 
 # Static files
-STATIC_URL = "static/"
+STATIC_URL = "/static/"
+
+STATIC_ROOT = BASE_DIR / "staticfiles"
+
+STORAGES = {
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": (
+            "whitenoise.storage."
+            "CompressedManifestStaticFilesStorage"
+        ),
+    },
+}
+
+
+# HTTPS and cookies
+# Render terminates HTTPS at its reverse proxy.
+if ON_RENDER:
+    SECURE_PROXY_SSL_HEADER = (
+        "HTTP_X_FORWARDED_PROTO",
+        "https",
+    )
+
+SECURE_SSL_REDIRECT = not DEBUG
+
+SESSION_COOKIE_SECURE = not DEBUG
+
+CSRF_COOKIE_SECURE = not DEBUG
+
+SESSION_COOKIE_HTTPONLY = True
+
+SESSION_COOKIE_SAMESITE = "Lax"
+
+CSRF_COOKIE_SAMESITE = "Lax"
+
+SECURE_CONTENT_TYPE_NOSNIFF = True
+
+X_FRAME_OPTIONS = "DENY"
 
 
 # Email
@@ -167,6 +266,10 @@ LOGIN_URL = "accounts:login"
 LOGIN_REDIRECT_URL = "opportunities:opportunity_list"
 
 LOGOUT_REDIRECT_URL = "opportunities:opportunity_list"
+
+
+# Default model primary key type
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 
 # Request timing logs
