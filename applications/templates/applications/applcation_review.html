@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Review Application | Campus Placement</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #f3f5fa;
+            color: #202d43;
+            font-family: Inter, system-ui, sans-serif;
+            line-height: 1.7;
+        }
+
+        header {
+            padding: 24px;
+            background: #17243d;
+        }
+
+        .brand {
+            color: white;
+            font-size: 20px;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        main {
+            width: min(780px, calc(100% - 32px));
+            margin: 40px auto;
+            padding: clamp(24px, 5vw, 36px);
+            border: 1px solid #e1e6ef;
+            border-radius: 16px;
+            background: white;
+            box-shadow: 0 8px 28px #17243d08;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 30px;
+            line-height: 1.2;
+        }
+
+        .opportunity-title {
+            margin: 12px 0 24px;
+            color: #59677c;
+            font-size: 18px;
+        }
+
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+            padding: 22px 0;
+            border-top: 1px solid #e1e6ef;
+            border-bottom: 1px solid #e1e6ef;
+        }
+
+        dt {
+            margin-bottom: 4px;
+            color: #59677c;
+            font-size: 13px;
+        }
+
+        dd {
+            margin: 0;
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+        h2 {
+            margin: 26px 0 12px;
+            font-size: 21px;
+        }
+
+        .cover-letter {
+            padding: 18px;
+            border-radius: 10px;
+            background: #f5f7fb;
+            overflow-wrap: anywhere;
+        }
+
+        .cover-letter p:first-child {
+            margin-top: 0;
+        }
+
+        .cover-letter p:last-child {
+            margin-bottom: 0;
+        }
+
+        form {
+            margin-top: 28px;
+            padding-top: 24px;
+            border-top: 1px solid #e1e6ef;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 650;
+        }
+
+        select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #bac5d5;
+            border-radius: 8px;
+            background: white;
+            color: #202d43;
+            font: inherit;
+        }
+
+        select:focus {
+            border-color: #3459d4;
+            outline: 3px solid #3459d426;
+        }
+
+        .errorlist {
+            color: #a51d24;
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 22px;
+        }
+
+        .button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 44px;
+            padding: 10px 18px;
+            border: 1px solid #d7deea;
+            border-radius: 8px;
+            background: white;
+            color: #202d43;
+            font: inherit;
+            font-weight: 650;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .primary {
+            border-color: #3459d4;
+            background: #3459d4;
+            color: white;
+        }
+
+        .primary:hover {
+            background: #2546b3;
+        }
+
+        a:focus-visible,
+        button:focus-visible {
+            outline: 3px solid #8fa9ff;
+            outline-offset: 4px;
+        }
+
+        @media (max-width: 600px) {
+            .summary {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <a
+            class="brand"
+            href="{% url 'applications:coordinator_applications' %}"
+        >
+            Campus Placement
+        </a>
+    </header>
+
+    <main>
+        <h1>Review Application</h1>
+
+        <p class="opportunity-title">
+            {{ application.opportunity.title }}
+        </p>
+
+        <dl class="summary">
+            <div>
+                <dt>Student</dt>
+                <dd>{{ application.student.get_username }}</dd>
+            </div>
+
+            <div>
+                <dt>Email</dt>
+                <dd>
+                    {{ application.student.email|default:"Not provided" }}
+                </dd>
+            </div>
+
+            <div>
+                <dt>Company</dt>
+                <dd>{{ application.opportunity.company.name }}</dd>
+            </div>
+
+            <div>
+                <dt>Applied on</dt>
+                <dd>{{ application.applied_at|date:"d M Y" }}</dd>
+            </div>
+        </dl>
+
+        <section>
+            <h2>Cover letter</h2>
+
+            <div class="cover-letter">
+                {% if application.cover_letter %}
+                    {{ application.cover_letter|linebreaks }}
+                {% else %}
+                    <p>No cover letter was provided.</p>
+                {% endif %}
+            </div>
+        </section>
+
+        <form method="post">
+            {% csrf_token %}
+
+            {{ form.as_p }}
+
+            <div class="actions">
+                <button class="button primary" type="submit">
+                    Save status
+                </button>
+
+                <a
+                    class="button"
+                    href="{% url 'applications:coordinator_applications' %}"
+                >
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </main>
+</body>
+</html>

@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Coordinator Dashboard | Campus Placement</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #f3f5fa;
+            color: #202d43;
+            font-family: Inter, system-ui, sans-serif;
+            line-height: 1.6;
+        }
+
+        .container {
+            width: min(1200px, calc(100% - 32px));
+            margin-inline: auto;
+        }
+
+        header {
+            padding-block: 24px;
+            background: #17243d;
+        }
+
+        .header-inner {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .brand {
+            color: white;
+            font-size: 20px;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .header-link {
+            color: white;
+            text-underline-offset: 4px;
+        }
+
+        main {
+            padding-block: 40px;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: clamp(28px, 5vw, 36px);
+            line-height: 1.2;
+        }
+
+        .count {
+            margin: 10px 0 28px;
+            color: #59677c;
+        }
+
+        .table-card {
+            overflow: hidden;
+            border: 1px solid #e1e6ef;
+            border-radius: 14px;
+            background: white;
+        }
+
+        .table-scroll {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            min-width: 750px;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th {
+            padding: 16px 20px;
+            background: #f8f9fc;
+            color: #59677c;
+            font-size: 13px;
+        }
+
+        td {
+            padding: 20px;
+            border-top: 1px solid #e1e6ef;
+            vertical-align: top;
+            overflow-wrap: anywhere;
+        }
+
+        .secondary {
+            display: block;
+            margin-top: 4px;
+            color: #59677c;
+            font-size: 13px;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 6px;
+            background: #eef2ff;
+            color: #304da8;
+            font-size: 13px;
+            font-weight: 650;
+            white-space: nowrap;
+        }
+
+        .status.shortlisted {
+            background: #f0eaff;
+            color: #6136a4;
+        }
+
+        .status.selected {
+            background: #e8f7ee;
+            color: #21623d;
+        }
+
+        .status.rejected {
+            background: #fff1f2;
+            color: #a51d24;
+        }
+
+        .empty-state {
+            padding: 40px 20px;
+            color: #59677c;
+            text-align: center;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-top: 28px;
+        }
+
+        .pagination a {
+            color: #3459d4;
+            font-weight: 600;
+            text-underline-offset: 3px;
+        }
+
+        a:focus-visible {
+            outline: 3px solid #8fa9ff;
+            outline-offset: 4px;
+        }
+
+        .table-scroll:focus-visible {
+            outline: 3px solid #3459d4;
+            outline-offset: -3px;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="container header-inner">
+            <a
+                class="brand"
+                href="{% url 'opportunities:opportunity_list' %}"
+            >
+                Campus Placement
+            </a>
+
+            <a
+                class="header-link"
+                href="{% url 'opportunities:opportunity_list' %}"
+            >
+                Browse opportunities
+            </a>
+        </div>
+    </header>
+
+    <main class="container">
+        <h1>Coordinator Dashboard</h1>
+
+        <p class="count">
+            {{ paginator.count }}
+            student application{{ paginator.count|pluralize }}
+        </p>
+
+        <div class="table-card">
+            <div
+                class="table-scroll"
+                role="region"
+                aria-label="Student applications"
+                tabindex="0"
+            >
+                <table aria-label="All applications">
+                    <thead>
+                        <tr>
+                            <th scope="col">Student</th>
+                            <th scope="col">Opportunity</th>
+                            <th scope="col">Applied on</th>
+                            <th scope="col">Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for application in applications %}
+                            <tr>
+                                <td>
+                                    <strong>
+                                        {{ application.student.get_username }}
+                                    </strong>
+
+                                    {% if application.student.email %}
+                                        <span class="secondary">
+                                            {{ application.student.email }}
+                                        </span>
+                                    {% endif %}
+                                </td>
+
+                                <td>
+                                    <strong>
+                                        {{ application.opportunity.title }}
+                                    </strong>
+
+                                    <span class="secondary">
+                                        {{ application.opportunity.company.name }}
+                                    </span>
+                                </td>
+
+                                <td>
+                                    {{ application.applied_at|date:"d M Y" }}
+                                </td>
+
+                                <td>
+                                    <span class="status {{ application.status }}">
+                                        {{ application.get_status_display }}
+                                    </span>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="4" class="empty-state">
+                                    No applications have been submitted yet.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        {% if is_paginated %}
+            <nav class="pagination" aria-label="Application pages">
+                {% if page_obj.has_previous %}
+                    <a href="?page={{ page_obj.previous_page_number }}">
+                        Previous
+                    </a>
+                {% endif %}
+
+                <span>
+                    Page {{ page_obj.number }}
+                    of {{ paginator.num_pages }}
+                </span>
+
+                {% if page_obj.has_next %}
+                    <a href="?page={{ page_obj.next_page_number }}">
+                        Next
+                    </a>
+                {% endif %}
+            </nav>
+        {% endif %}
+    </main>
+</body>
+</html>
